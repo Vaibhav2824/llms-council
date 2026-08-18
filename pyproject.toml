@@ -1,0 +1,86 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llms-council"
+description = "Multi-agent LLM governance framework for trust assessment and risk evaluation."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Vaibhav", email = "gvaibhav2824@gmail.com" }]
+keywords = [
+    "llm",
+    "multi-agent",
+    "ai-safety",
+    "trust",
+    "risk-assessment",
+    "verification",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+# The core framework has no required runtime dependencies. Every provider SDK is
+# optional, so `pip install llms-council` stays small and import-safe.
+dependencies = []
+dynamic = ["version"]
+
+[project.optional-dependencies]
+# Local models via Ollama or llama.cpp - fully free, no API key.
+local = ["requests>=2.28"]
+# Also covers the free OpenAI-compatible tiers: Groq, Gemini, OpenRouter.
+openai = ["openai>=1.0"]
+anthropic = ["anthropic>=0.18"]
+yaml = ["pyyaml>=6.0"]
+free = ["requests>=2.28", "openai>=1.0"]
+all = ["requests>=2.28", "openai>=1.0", "anthropic>=0.18", "pyyaml>=6.0"]
+dev = [
+    "pytest>=7.4",
+    "pytest-cov>=4.1",
+    "ruff>=0.5",
+    "build>=1.0",
+    "twine>=5.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/Vaibhav2824/llms-council"
+Repository = "https://github.com/Vaibhav2824/llms-council"
+Issues = "https://github.com/Vaibhav2824/llms-council/issues"
+Changelog = "https://github.com/Vaibhav2824/llms-council/blob/main/CHANGELOG.md"
+
+[tool.setuptools.dynamic]
+version = { attr = "llms_council.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["llms_council*"]
+exclude = ["tests*", "examples*", "docs*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["build", "dist", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = [
+    "E501",  # line length is handled by the formatter
+    "B008",  # function calls in argument defaults are intentional here
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]
