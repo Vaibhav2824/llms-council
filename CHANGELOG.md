@@ -49,6 +49,15 @@ Initial public release.
   `llms_council/config/` package and could never be imported.
 - Removed the unused legacy `llms_council/llm/client.py`, consolidating on the
   single `base_client` interface.
+- Ollama ignored `temperature` and `max_tokens`. Its native API expects sampling
+  settings inside an `options` object; sent at the top level they were silently
+  dropped, so generation stopped at the server default and long structured
+  replies were cut off mid-JSON. Verified against a live local `llama3.2`: the
+  Adversary agent returned 0 counterarguments and 0 vulnerabilities before the
+  fix and full results after it.
+- `extract_json()` now repairs responses truncated by a token limit, closing
+  open containers and discarding a trailing partial value instead of losing the
+  entire response. Small local models hit this constantly.
 
 ### Changed
 

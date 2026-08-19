@@ -66,6 +66,8 @@ llm = LLMFactory.create_free()   # tries Ollama, then Groq, Gemini, OpenRouter
 
 If none is configured, `create_free()` raises an error listing all four with signup links.
 
+The Ollama path is verified end-to-end: `ollama pull llama3.2`, then run the example below — a full five-agent deliberation with no API key, no network, and no cost.
+
 Pick one explicitly:
 
 ```python

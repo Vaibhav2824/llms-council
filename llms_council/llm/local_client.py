@@ -77,9 +77,12 @@ class OllamaClient(LLMClient):
             json={
                 "model": self.model,
                 "prompt": full_prompt,
-                "temperature": temperature,
-                "num_predict": max_tokens,
                 "stream": False,
+                "options": {
+                    "temperature": temperature,
+                    "num_predict": max_tokens,
+                    **kwargs.pop("options", {}),
+                },
                 **kwargs
             },
             timeout=self.timeout
@@ -116,8 +119,12 @@ class OllamaClient(LLMClient):
             json={
                 "model": self.model,
                 "messages": api_messages,
-                "temperature": temperature,
                 "stream": False,
+                "options": {
+                    "temperature": temperature,
+                    "num_predict": max_tokens,
+                    **kwargs.pop("options", {}),
+                },
                 **kwargs
             },
             timeout=self.timeout
@@ -154,9 +161,12 @@ class OllamaClient(LLMClient):
             json={
                 "model": self.model,
                 "prompt": full_prompt,
-                "temperature": temperature,
-                "num_predict": max_tokens,
                 "stream": True,
+                "options": {
+                    "temperature": temperature,
+                    "num_predict": max_tokens,
+                    **kwargs.pop("options", {}),
+                },
                 **kwargs
             },
             timeout=self.timeout,

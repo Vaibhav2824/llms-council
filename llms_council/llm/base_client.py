@@ -161,11 +161,83 @@ class LLMClient(ABC):
         return extract_json(response.content)
 
 
+def repair_truncated_json(text: str) -> str:
+    """Close a JSON object that was cut off mid-generation.
+
+    Small local models routinely hit their token limit partway through an
+    object, yielding text that is valid right up to the truncation point.
+    Discarding the trailing partial value and closing the open brackets
+    recovers the fields that did complete, instead of losing the whole
+    response.
+
+    Args:
+        text: Candidate JSON text, possibly unterminated
+
+    Returns:
+        Text with unterminated strings/containers closed. Returns the input
+        unchanged if it does not start an object or array.
+    """
+    stripped = text.strip()
+    if not stripped or stripped[0] not in "{[":
+        return text
+
+    stack: list[str] = []
+    in_string = False
+    escaped = False
+    # Last index at which every element written so far was complete, together
+    # with the containers still open at that point.
+    safe_end = 0
+    safe_stack: list[str] = []
+
+    for i, char in enumerate(stripped):
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+                # A finished string is itself a complete element.
+                safe_end, safe_stack = i + 1, list(stack)
+            continue
+
+        if char == '"':
+            in_string = True
+        elif char in "{[":
+            stack.append("}" if char == "{" else "]")
+        elif char in "}]":
+            if stack:
+                stack.pop()
+            safe_end, safe_stack = i + 1, list(stack)
+        elif char == ",":
+            # Everything before the separator is a complete element.
+            safe_end, safe_stack = i, list(stack)
+
+    if not stack:
+        return stripped
+    if not safe_end:
+        return text
+
+    # Drop the partially written trailing entry, then close what is still open.
+    truncated = stripped[:safe_end].rstrip().rstrip(",")
+    # Remove a dangling key that never received a value: either `"key":` with
+    # nothing after it, or `, "key"` where generation stopped before the colon.
+    truncated = re.sub(r'\s*"(?:[^"\\]|\\.)*"\s*:\s*$', "", truncated)
+    if safe_stack and safe_stack[-1] == "}":
+        # Only inside an object can a trailing string be an orphaned key; inside
+        # an array it is a legitimate final element.
+        truncated = re.sub(r',\s*"(?:[^"\\]|\\.)*"\s*$', "", truncated)
+    if not truncated:
+        return text
+    return truncated + "".join(reversed(safe_stack))
+
+
 def extract_json(text: str) -> dict[str, Any]:
     """Recover a JSON object from raw LLM text.
 
-    Handles the three shapes models actually emit: bare JSON, JSON wrapped in
-    markdown code fences, and JSON embedded in surrounding prose.
+    Handles the shapes models actually emit: bare JSON, JSON wrapped in markdown
+    code fences, JSON embedded in surrounding prose, and output truncated by a
+    token limit.
 
     Args:
         text: Raw text from an LLM response
@@ -186,6 +258,11 @@ def extract_json(text: str) -> dict[str, Any]:
     start, end = text.find("{"), text.rfind("}")
     if start != -1 and end > start:
         candidates.append(text[start:end + 1])
+
+    # Last resort: salvage a response that was cut off mid-object.
+    brace_start = text.find("{")
+    if brace_start != -1:
+        candidates.append(repair_truncated_json(text[brace_start:]))
 
     for candidate in candidates:
         try:
